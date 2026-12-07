@@ -85,6 +85,22 @@ public class ChargingSession {
                 requestedAt);
     }
 
+    /**
+     * Returns this session with the generated persistence identifier.
+     *
+     * @param generatedId the positive identifier assigned during persistence
+     * @return a copy of this session containing the generated ID
+     */
+    public ChargingSession withId(Long generatedId) {
+        return new ChargingSession(
+                generatedId,
+                stationId,
+                vehiclePlate,
+                requestedEnergy,
+                sessionStatus,
+                requestedAt);
+    }
+
     private static Long requirePositive(Long value, String message) {
         Objects.requireNonNull(value, message);
         if (value <= 0) {
