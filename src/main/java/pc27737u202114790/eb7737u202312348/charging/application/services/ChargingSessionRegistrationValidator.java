@@ -1,6 +1,7 @@
 package pc27737u202114790.eb7737u202312348.charging.application.services;
 
 import pc27737u202114790.eb7737u202312348.charging.application.exceptions.ChargingStationNotFoundException;
+import pc27737u202114790.eb7737u202312348.charging.application.exceptions.ChargingStationConflictException;
 import pc27737u202114790.eb7737u202312348.charging.domain.exceptions.ChargingStationUnavailableException;
 import pc27737u202114790.eb7737u202312348.charging.domain.exceptions.EnergyUnitMismatchException;
 import pc27737u202114790.eb7737u202312348.charging.domain.exceptions.InsufficientAvailableEnergyException;
@@ -8,6 +9,7 @@ import pc27737u202114790.eb7737u202312348.charging.domain.model.aggregates.Charg
 import pc27737u202114790.eb7737u202312348.charging.domain.model.aggregates.ChargingStation;
 import pc27737u202114790.eb7737u202312348.charging.domain.repositories.ChargingStationRepository;
 import pc27737u202114790.eb7737u202312348.shared.domain.model.valueobjects.Energy;
+import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -17,6 +19,7 @@ import java.util.Objects;
  *
  * @author BL4Z3K4D
  */
+@Component
 public class ChargingSessionRegistrationValidator {
 
     private final ChargingStationRepository chargingStationRepository;
@@ -53,7 +56,11 @@ public class ChargingSessionRegistrationValidator {
                 stationId, vehiclePlate, requestedEnergy, requestedAt);
         ChargingStation station = chargingStationRepository.findById(stationId)
                 .orElseThrow(() -> new ChargingStationNotFoundException(stationId));
-        station.validateReservation(requestedEnergy);
+        try {
+            station.validateReservation(requestedEnergy);
+        } catch (ChargingStationUnavailableException exception) {
+            throw new ChargingStationConflictException(stationId);
+        }
         return session;
     }
 }

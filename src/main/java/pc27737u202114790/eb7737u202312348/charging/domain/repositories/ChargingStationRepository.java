@@ -18,4 +18,12 @@ public interface ChargingStationRepository {
      * @return the station if it exists
      */
     Optional<ChargingStation> findById(Long stationId);
+
+    /**
+     * Saves an updated charging station aggregate.
+     *
+     * @param station the aggregate state to persist
+     * @return the persisted station aggregate
+     */
+    ChargingStation save(ChargingStation station);
 }

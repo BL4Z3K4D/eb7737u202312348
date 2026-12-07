@@ -126,6 +126,28 @@ public class ChargingStation {
         }
     }
 
+    /**
+     * Reserves energy and assigns the station's single connector to a session.
+     *
+     * @param sessionId the positive identifier of the newly created session
+     * @param requestedEnergy the energy to reserve
+     * @return a new station state with reduced available energy and an occupied connector
+     * @throws IllegalArgumentException if the session ID is not positive
+     * @throws ChargingStationUnavailableException if this station is not eligible
+     * @throws EnergyUnitMismatchException if the requested unit differs from this station's unit
+     * @throws InsufficientAvailableEnergyException if requested energy exceeds available energy
+     */
+    public ChargingStation reserveEnergy(Long sessionId, Energy requestedEnergy) {
+        requirePositive(sessionId, "Session id must be positive");
+        validateReservation(requestedEnergy);
+        return new ChargingStation(
+                id,
+                stationCode,
+                locationCode,
+                availableEnergy.subtract(requestedEnergy),
+                sessionId);
+    }
+
     private static Long requirePositive(Long value, String message) {
         Objects.requireNonNull(value, message);
         if (value <= 0) {
