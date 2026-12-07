@@ -1,6 +1,9 @@
 package pc27737u202114790.eb7737u202312348.charging.domain.model.aggregates;
 
 import pc27737u202114790.eb7737u202312348.shared.domain.model.valueobjects.Energy;
+import pc27737u202114790.eb7737u202312348.charging.domain.exceptions.ChargingStationUnavailableException;
+import pc27737u202114790.eb7737u202312348.charging.domain.exceptions.EnergyUnitMismatchException;
+import pc27737u202114790.eb7737u202312348.charging.domain.exceptions.InsufficientAvailableEnergyException;
 import lombok.Getter;
 
 import java.util.Objects;
@@ -97,6 +100,30 @@ public class ChargingStation {
      */
     public boolean isEligibleForCharging() {
         return getStationStatus() == ChargingStationStatus.AVAILABLE;
+    }
+
+    /**
+     * Validates that this station can reserve the requested energy.
+     *
+     * @param requestedEnergy the energy requested for a new session
+     * @throws ChargingStationUnavailableException if the station is not eligible
+     * @throws EnergyUnitMismatchException if the requested unit differs from this station's unit
+     * @throws InsufficientAvailableEnergyException if the requested amount exceeds available energy
+     * @throws NullPointerException if requested energy is {@code null}
+     */
+    public void validateReservation(Energy requestedEnergy) {
+        Objects.requireNonNull(requestedEnergy, "Requested energy is required");
+
+        if (!isEligibleForCharging()) {
+            throw new ChargingStationUnavailableException(id);
+        }
+        if (requestedEnergy.unit() != availableEnergy.unit()) {
+            throw new EnergyUnitMismatchException(id, availableEnergy.unit(), requestedEnergy.unit());
+        }
+        if (requestedEnergy.amount().compareTo(availableEnergy.amount()) > 0) {
+            throw new InsufficientAvailableEnergyException(
+                    id, requestedEnergy.amount(), availableEnergy.amount());
+        }
     }
 
     private static Long requirePositive(Long value, String message) {
