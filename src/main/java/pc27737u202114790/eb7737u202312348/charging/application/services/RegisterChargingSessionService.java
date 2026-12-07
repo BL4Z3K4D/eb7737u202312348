@@ -3,12 +3,10 @@ package pc27737u202114790.eb7737u202312348.charging.application.services;
 import pc27737u202114790.eb7737u202312348.charging.domain.events.ChargingSessionCreatedEvent;
 import pc27737u202114790.eb7737u202312348.charging.domain.model.aggregates.ChargingSession;
 import pc27737u202114790.eb7737u202312348.charging.domain.repositories.ChargingSessionRepository;
-import pc27737u202114790.eb7737u202312348.shared.domain.model.valueobjects.Energy;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 
 /**
@@ -44,20 +42,12 @@ public class RegisterChargingSessionService {
     /**
      * Validates and persists a session, then reserves station energy in the same transaction.
      *
-     * @param stationId the station receiving the reservation
-     * @param vehiclePlate the requesting vehicle's plate
-     * @param requestedEnergy the requested energy
-     * @param requestedAt the request time
+     * @param session the pending session aggregate created from the request
      * @return the persisted session with its generated ID
      */
     @Transactional(rollbackFor = Exception.class)
-    public ChargingSession register(
-            Long stationId,
-            String vehiclePlate,
-            Energy requestedEnergy,
-            LocalDateTime requestedAt) {
-        ChargingSession validatedSession = registrationValidator.validateAndCreate(
-                stationId, vehiclePlate, requestedEnergy, requestedAt);
+    public ChargingSession register(ChargingSession session) {
+        ChargingSession validatedSession = registrationValidator.validate(session);
         ChargingSession savedSession = chargingSessionRepository.save(validatedSession);
         eventPublisher.publishEvent(new ChargingSessionCreatedEvent(
                 savedSession.getStationId(),
