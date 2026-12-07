@@ -8,10 +8,8 @@ import pc27737u202114790.eb7737u202312348.charging.domain.exceptions.Insufficien
 import pc27737u202114790.eb7737u202312348.charging.domain.model.aggregates.ChargingSession;
 import pc27737u202114790.eb7737u202312348.charging.domain.model.aggregates.ChargingStation;
 import pc27737u202114790.eb7737u202312348.charging.domain.repositories.ChargingStationRepository;
-import pc27737u202114790.eb7737u202312348.shared.domain.model.valueobjects.Energy;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 
 /**
@@ -35,31 +33,23 @@ public class ChargingSessionRegistrationValidator {
     }
 
     /**
-     * Validates station eligibility and requested energy, then creates a pending session aggregate.
+     * Validates station eligibility and requested energy for a pending session aggregate.
      *
-     * @param stationId the identifier of the station receiving the reservation
-     * @param vehiclePlate the requesting vehicle's plate
-     * @param requestedEnergy the requested energy
-     * @param requestedAt the request time
-     * @return a valid, pending session ready for the registration workflow
+     * @param session the pending session aggregate created from the request
+     * @return the validated session, ready for persistence
      * @throws ChargingStationNotFoundException if the station does not exist
-     * @throws ChargingStationUnavailableException if the station is not eligible
+     * @throws ChargingStationConflictException if the station is not eligible
      * @throws EnergyUnitMismatchException if the requested unit differs from the station unit
      * @throws InsufficientAvailableEnergyException if requested energy exceeds available energy
      */
-    public ChargingSession validateAndCreate(
-            Long stationId,
-            String vehiclePlate,
-            Energy requestedEnergy,
-            LocalDateTime requestedAt) {
-        ChargingSession session = ChargingSession.create(
-                stationId, vehiclePlate, requestedEnergy, requestedAt);
-        ChargingStation station = chargingStationRepository.findById(stationId)
-                .orElseThrow(() -> new ChargingStationNotFoundException(stationId));
+    public ChargingSession validate(ChargingSession session) {
+        Objects.requireNonNull(session, "Charging session is required");
+        ChargingStation station = chargingStationRepository.findById(session.getStationId())
+                .orElseThrow(() -> new ChargingStationNotFoundException(session.getStationId()));
         try {
-            station.validateReservation(requestedEnergy);
+            station.validateReservation(session.getRequestedEnergy());
         } catch (ChargingStationUnavailableException exception) {
-            throw new ChargingStationConflictException(stationId);
+            throw new ChargingStationConflictException(session.getStationId());
         }
         return session;
     }

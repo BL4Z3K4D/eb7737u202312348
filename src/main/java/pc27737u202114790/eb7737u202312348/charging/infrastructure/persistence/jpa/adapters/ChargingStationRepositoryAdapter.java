@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 import java.util.Objects;
+import java.util.List;
 
 /**
  * Maps charging station aggregates to and from JPA entities.
@@ -43,6 +44,19 @@ public class ChargingStationRepositoryAdapter implements ChargingStationReposito
     @Override
     public Optional<ChargingStation> findById(Long stationId) {
         return jpaRepository.findById(stationId).map(this::toDomain);
+    }
+
+    /**
+     * Reads and maps every persisted charging station.
+     *
+     * @return all station aggregates
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<ChargingStation> findAll() {
+        return jpaRepository.findAll().stream()
+                .map(this::toDomain)
+                .toList();
     }
 
     /**
