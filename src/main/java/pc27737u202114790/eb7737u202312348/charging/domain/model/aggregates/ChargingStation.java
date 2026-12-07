@@ -25,7 +25,7 @@ public class ChargingStation {
     /**
      * Creates a charging station with the specified connector occupancy.
      *
-     * @param id the positive station identifier
+     * @param id the positive station identifier, or {@code null} before persistence
      * @param stationCode the unique code in EM-XXXXXX format
      * @param locationCode the station's location code
      * @param availableEnergy the energy available for new reservations
@@ -39,7 +39,7 @@ public class ChargingStation {
             String locationCode,
             Energy availableEnergy,
             Long activeSessionId) {
-        this.id = requirePositive(id, "Station id must be positive");
+        this.id = id == null ? null : requirePositive(id, "Station id must be positive");
         this.stationCode = Objects.requireNonNull(stationCode, "Station code is required");
         if (!STATION_CODE_PATTERN.matcher(stationCode).matches()) {
             throw new IllegalArgumentException("Station code must match EM-XXXXXX");
@@ -54,13 +54,29 @@ public class ChargingStation {
     /**
      * Creates a charging station whose connector is initially unoccupied.
      *
-     * @param id the positive station identifier
+     * @param id the positive station identifier, or {@code null} before persistence
      * @param stationCode the unique code in EM-XXXXXX format
      * @param locationCode the station's location code
      * @param availableEnergy the energy available for new reservations
      */
     public ChargingStation(Long id, String stationCode, String locationCode, Energy availableEnergy) {
         this(id, stationCode, locationCode, availableEnergy, null);
+    }
+
+    /**
+     * Creates a new station without an identifier, ready for persistence to assign its primary key.
+     * The connector is initially unoccupied.
+     *
+     * @param stationCode the unique code in EM-XXXXXX format
+     * @param locationCode the station's location code
+     * @param availableEnergy the energy available for new reservations
+     * @return a new station with a {@code null} ID and no active session
+     */
+    public static ChargingStation create(
+            String stationCode,
+            String locationCode,
+            Energy availableEnergy) {
+        return new ChargingStation(null, stationCode, locationCode, availableEnergy);
     }
 
     /**
